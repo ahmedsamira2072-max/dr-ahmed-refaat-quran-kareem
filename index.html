@@ -57,6 +57,12 @@
       display: block;
       flex-shrink: 0;
     }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
     h1 { margin: 0 0 4px; font-size: 1.35rem; }
     .sub { margin: 0; color: var(--muted); font-size: 0.9rem; }
     .panel {
@@ -121,7 +127,10 @@
           <p class="sub">تلاوة واستماع للقرآن الكريم</p>
         </div>
       </div>
-      <button id="installBtn" class="btn-primary" style="display:none;" onclick="installPWA()">تثبيت التطبيق</button>
+      <div class="header-actions">
+        <button class="btn-soft" onclick="shareApp()">مشاركة</button>
+        <button id="installBtn" class="btn-primary" style="display:none;" onclick="installPWA()">تثبيت التطبيق</button>
+      </div>
     </header>
 
     <section class="panel">
@@ -220,6 +229,25 @@
       deferredPrompt = null;
       const btn = document.getElementById("installBtn");
       if (btn) btn.style.display = "none";
+    }
+
+    async function shareApp() {
+      const shareData = {
+        title: "مصحف الدكتور أحمد رفعت",
+        text: "تطبيق تلاوة واستماع للقرآن الكريم بصوت الدكتور أحمد رفعت",
+        url: window.location.href
+      };
+
+      if (navigator.share) {
+        try {
+          await navigator.share(shareData);
+        } catch (e) {}
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(window.location.href);
+        alert("تم نسخ رابط التطبيق!");
+      } else {
+        prompt("انسخ رابط التطبيق:", window.location.href);
+      }
     }
   </script>
 </body>
