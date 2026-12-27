@@ -128,7 +128,14 @@
   </div>
 
   <script>
+    const CUSTOM_AUDIO_BY_SURAH = {
+      44: "./الـدكـتـور_أحـمـد_رفـعـت_سـورة_الـدخـان_كـامـلـه"
+    };
+
     function getAudioUrl(surahNum) {
+      if (CUSTOM_AUDIO_BY_SURAH[surahNum]) {
+        return encodeURI(CUSTOM_AUDIO_BY_SURAH[surahNum]);
+      }
       const padded = String(surahNum).padStart(3, "0");
       return `./audio/${padded}.mp3`;
     }
