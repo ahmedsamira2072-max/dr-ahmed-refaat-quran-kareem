@@ -129,7 +129,7 @@
 
   <script>
     const CUSTOM_AUDIO_BY_SURAH = {
-      44: "./الـدكـتـور_أحـمـد_رفـعـت_سـورة_الـدخـان_كـامـلـه"
+      44: "./الـدكـتـور_أحـمـد_رفـعـت_سـورة_الـدخـان_كـامـلـه.m4a"
     };
 
     function getAudioUrl(surahNum) {
@@ -167,7 +167,11 @@
         const data = await res.json();
         const s = data.data;
         document.getElementById("surahTitle").textContent = s.name;
-        document.getElementById("audioPlayer").src = getAudioUrl(currentSurah);
+        const player = document.getElementById("audioPlayer");
+        player.onerror = () => {
+          status.textContent = "تعذر تشغيل الصوت (تأكد من الاسم/الامتداد/المسار أو حجم الملف).";
+        };
+        player.src = getAudioUrl(currentSurah);
         document.getElementById("ayatBox").innerHTML = s.ayahs
           .map(a => `${a.text} <span class="ayah-num">${a.numberInSurah}</span>`)
           .join(" ");
