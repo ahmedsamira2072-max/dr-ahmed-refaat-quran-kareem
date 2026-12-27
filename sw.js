@@ -1,10 +1,9 @@
-const CACHE_NAME = "dr-ahmed-refaat-quran-v5";
+const CACHE_NAME = "dr-ahmed-refaat-quran-v7";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./455cc3400bfa47a9bf99c16b760dcdaf.jpg",
-  "./044.m4a"
+  "./455cc3400bfa47a9bf99c16b760dcdaf.jpg"
 ];
 
 self.addEventListener("install", (event) => {
@@ -25,6 +24,12 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+
+  const url = new URL(event.request.url);
+  if (url.pathname.endsWith(".m4a") || url.pathname.endsWith(".mp3")) {
+    return;
+  }
+
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) return cached;
