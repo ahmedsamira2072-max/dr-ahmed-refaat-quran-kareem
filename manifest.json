@@ -1,0 +1,27 @@
+{
+  "name": "مصحف الدكتور أحمد رفعت",
+  "short_name": "مصحف د. أحمد رفعت",
+  "description": "تلاوة واستماع للقرآن الكريم بصوت الدكتور أحمد رفعت",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": [
+    {
+      "src": "./455cc3400bfa47a9bf99c16b760dcdaf.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./455cc3400bfa47a9bf99c16b760dcdaf.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
