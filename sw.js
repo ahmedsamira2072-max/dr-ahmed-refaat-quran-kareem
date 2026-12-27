@@ -1,10 +1,10 @@
-const CACHE_NAME = "dr-ahmed-refaat-quran-v4";
+const CACHE_NAME = "dr-ahmed-refaat-quran-v5";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
   "./455cc3400bfa47a9bf99c16b760dcdaf.jpg",
-  "./الدكتور_أحمد_رفعت_سورة_الدخان_كامله.m4a"
+  "./044.m4a"
 ];
 
 self.addEventListener("install", (event) => {
