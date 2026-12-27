@@ -121,7 +121,7 @@
         <button class="btn-primary" onclick="nextSurah()">التالية</button>
       </div>
       <div id="status" class="status">جاري تحميل قائمة السور...</div>
-      <audio id="audioPlayer" controls preload="none"></audio>
+      <audio id="audioPlayer" controls preload="metadata"></audio>
       <div id="surahTitle" class="surah-title"></div>
       <div id="ayatBox" class="ayat-box"></div>
     </section>
@@ -129,7 +129,7 @@
 
   <script>
     const CUSTOM_AUDIO_BY_SURAH = {
-      44: "./الدكتور_أحمد_رفعت_سورة_الدخان_كامله.m4a"
+      44: "./044.m4a"
     };
 
     function getAudioUrl(surahNum) {
@@ -169,9 +169,11 @@
         document.getElementById("surahTitle").textContent = s.name;
         const player = document.getElementById("audioPlayer");
         player.onerror = () => {
-          status.textContent = "تعذر تشغيل الصوت (تأكد من الاسم/الامتداد/المسار أو حجم الملف).";
+          const code = player.error ? player.error.code : 0;
+          status.textContent = `تعذر تشغيل الصوت (كود ${code}).`;
         };
         player.src = getAudioUrl(currentSurah);
+        player.load();
         document.getElementById("ayatBox").innerHTML = s.ayahs
           .map(a => `${a.text} <span class="ayah-num">${a.numberInSurah}</span>`)
           .join(" ");
