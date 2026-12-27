@@ -32,7 +32,9 @@
     header {
       display: flex;
       align-items: center;
-      gap: 14px;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
       background: var(--card);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
@@ -41,6 +43,7 @@
       padding: 16px;
       margin-bottom: 14px;
     }
+    .brand { display: flex; align-items: center; gap: 14px; }
     .avatar {
       width: 64px;
       height: 64px;
@@ -107,11 +110,14 @@
 <body>
   <div class="app">
     <header>
-      <img class="avatar" src="./455cc3400bfa47a9bf99c16b760dcdaf.jpg" alt="الدكتور أحمد رفعت" />
-      <div>
-        <h1>الدكتور أحمد رفعت</h1>
-        <p class="sub">تلاوة واستماع للقرآن الكريم</p>
+      <div class="brand">
+        <img class="avatar" src="./455cc3400bfa47a9bf99c16b760dcdaf.jpg" alt="الدكتور أحمد رفعت" />
+        <div>
+          <h1>الدكتور أحمد رفعت</h1>
+          <p class="sub">تلاوة واستماع للقرآن الكريم</p>
+        </div>
       </div>
+      <button id="installBtn" class="btn-primary" style="display:none;" onclick="installPWA()">تثبيت التطبيق</button>
     </header>
 
     <section class="panel">
@@ -193,6 +199,23 @@
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("./sw.js").catch(() => {});
       });
+    }
+
+    let deferredPrompt = null;
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const btn = document.getElementById("installBtn");
+      if (btn) btn.style.display = "inline-block";
+    });
+
+    async function installPWA() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      const btn = document.getElementById("installBtn");
+      if (btn) btn.style.display = "none";
     }
   </script>
 </body>
