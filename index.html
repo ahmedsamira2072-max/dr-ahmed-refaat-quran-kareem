@@ -74,12 +74,16 @@
       padding: 18px;
     }
     .controls { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
-    select, button {
+    select, button, a.btn-link {
       border-radius: 12px;
       padding: 10px 14px;
       font-size: 0.95rem;
       border: 0;
       cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
     select {
       flex: 1;
@@ -90,7 +94,7 @@
     }
     .btn-primary { background: var(--accent); color: var(--accent-dark); font-weight: 700; }
     .btn-soft { background: var(--card-2); color: var(--text); border: 1px solid var(--border); font-weight: 700; }
-    audio { width: 100%; margin: 8px 0 14px; }
+    audio { width: 100%; margin: 8px 0 12px; }
     .surah-title { text-align: center; font-size: 1.3rem; font-weight: 800; color: #6ee7b7; margin: 6px 0 12px; }
     .ayat-box {
       background: var(--card-2);
@@ -141,6 +145,10 @@
       </div>
       <div id="status" class="status">جاري تحميل قائمة السور...</div>
       <audio id="audioPlayer" controls preload="metadata"></audio>
+      <div class="controls" style="margin-top:-2px;">
+        <button id="offlineBtn" class="btn-soft" onclick="toggleOfflineAudio()">حفظ السورة للأوفلاين</button>
+        <a id="downloadAudio" class="btn-soft btn-link" href="./044.m4a" download>تنزيل الملف</a>
+      </div>
       <div id="surahTitle" class="surah-title"></div>
       <div id="ayatBox" class="ayat-box"></div>
     </section>
@@ -151,6 +159,10 @@
       44: "./044.m4a"
     };
 
+    const AUDIO_CACHE_NAME = "dr-ahmed-refaat-audio-v1";
+    const TEXT_CACHE_NAME = "dr-ahmed-refaat-text-v1";
+    let activeBlobUrl = null;
+
     function getAudioUrl(surahNum) {
       if (CUSTOM_AUDIO_BY_SURAH[surahNum]) {
         return encodeURI(CUSTOM_AUDIO_BY_SURAH[surahNum]);
@@ -159,40 +171,136 @@
       return `./audio/${padded}.mp3`;
     }
 
+    async function fetchJsonWithCache(url) {
+      if ("caches" in window) {
+        const cache = await caches.open(TEXT_CACHE_NAME);
+        try {
+          const res = await fetch(url);
+          if (res && res.ok) {
+            cache.put(url, res.clone()).catch(() => {});
+            return await res.json();
+          }
+        } catch (e) {
+          const cached = await cache.match(url);
+          if (cached) return await cached.json();
+          throw e;
+        }
+      }
+      const res = await fetch(url);
+      return await res.json();
+    }
+
     let currentSurah = Number(localStorage.getItem("drRefaatLastSurah") || 44);
 
     async function initQuran() {
+      const fallbackSurahs = [
+        { number: 44, name: "سُورَةُ الدُّخَانِ" }
+      ];
       try {
-        const res = await fetch("https://api.alquran.cloud/v1/surah");
-        const data = await res.json();
-        const surahs = data.data || [];
+        const data = await fetchJsonWithCache("https://api.alquran.cloud/v1/surah");
+        const surahs = (data && data.data && data.data.length) ? data.data : fallbackSurahs;
         const select = document.getElementById("surahSelect");
         select.innerHTML = surahs.map(s => `<option value="${s.number}">${s.number}. ${s.name}</option>`).join("");
         await loadSurah(currentSurah);
       } catch (e) {
-        document.getElementById("status").textContent = "تعذر تحميل قائمة السور.";
+        const select = document.getElementById("surahSelect");
+        select.innerHTML = fallbackSurahs.map(s => `<option value="${s.number}">${s.number}. ${s.name}</option>`).join("");
+        await loadSurah(currentSurah);
+      }
+    }
+
+    async function applyAudioSource(surahNum) {
+      const url = getAudioUrl(surahNum);
+      const player = document.getElementById("audioPlayer");
+      const dl = document.getElementById("downloadAudio");
+      const btn = document.getElementById("offlineBtn");
+      if (dl) dl.href = url;
+
+      if (activeBlobUrl) {
+        URL.revokeObjectURL(activeBlobUrl);
+        activeBlobUrl = null;
+      }
+
+      let isCached = false;
+      if ("caches" in window) {
+        const cache = await caches.open(AUDIO_CACHE_NAME);
+        const cachedRes = await cache.match(url);
+        if (cachedRes) {
+          isCached = true;
+          if (!navigator.onLine) {
+            const blob = await cachedRes.blob();
+            activeBlobUrl = URL.createObjectURL(blob);
+            player.src = activeBlobUrl;
+            player.load();
+            if (btn) btn.textContent = "محفوظة (أوفلاين ✓)";
+            return;
+          }
+        }
+      }
+
+      player.src = url;
+      player.load();
+      if (btn) {
+        btn.textContent = isCached ? "محفوظة (حذف الأوفلاين)" : "حفظ السورة للأوفلاين";
+      }
+    }
+
+    async function toggleOfflineAudio() {
+      if (!("caches" in window)) return;
+      const url = getAudioUrl(currentSurah);
+      const cache = await caches.open(AUDIO_CACHE_NAME);
+      const status = document.getElementById("status");
+      const existing = await cache.match(url);
+
+      if (existing) {
+        await cache.delete(url);
+        status.textContent = "تم حذف النسخة المحفوظة للأوفلاين.";
+        await applyAudioSource(currentSurah);
+        return;
+      }
+
+      status.textContent = "جاري حفظ السورة للأوفلاين...";
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("fetch failed");
+        await cache.put(url, res);
+        status.textContent = "تم حفظ السورة! تقدر تشغلها من غير نت.";
+        await applyAudioSource(currentSurah);
+      } catch (e) {
+        status.textContent = "تعذر حفظ السورة (تأكد من وجود الملف والإنترنت).";
       }
     }
 
     async function loadSurah(num) {
       currentSurah = Number(num) || 44;
       localStorage.setItem("drRefaatLastSurah", currentSurah);
-      document.getElementById("surahSelect").value = currentSurah;
+      const select = document.getElementById("surahSelect");
+      if (select) select.value = currentSurah;
       const status = document.getElementById("status");
       status.textContent = "جاري تحميل السورة...";
 
       try {
-        const res = await fetch(`https://api.alquran.cloud/v1/surah/${currentSurah}/quran-uthmani`);
-        const data = await res.json();
+        const data = await fetchJsonWithCache(`https://api.alquran.cloud/v1/surah/${currentSurah}/quran-uthmani`);
         const s = data.data;
         document.getElementById("surahTitle").textContent = s.name;
         const player = document.getElementById("audioPlayer");
-        player.onerror = () => {
+        player.onerror = async () => {
+          if ("caches" in window) {
+            const cache = await caches.open(AUDIO_CACHE_NAME);
+            const cachedRes = await cache.match(getAudioUrl(currentSurah));
+            if (cachedRes && !activeBlobUrl) {
+              const blob = await cachedRes.blob();
+              activeBlobUrl = URL.createObjectURL(blob);
+              player.src = activeBlobUrl;
+              player.load();
+              status.textContent = "يعمل من النسخة المحفوظة أوفلاين.";
+              return;
+            }
+          }
           const code = player.error ? player.error.code : 0;
           status.textContent = `تعذر تشغيل الصوت (كود ${code}).`;
         };
-        player.src = getAudioUrl(currentSurah);
-        player.load();
+        await applyAudioSource(currentSurah);
         document.getElementById("ayatBox").innerHTML = s.ayahs
           .map(a => `${a.text} <span class="ayah-num">${a.numberInSurah}</span>`)
           .join(" ");
@@ -204,6 +312,9 @@
 
     function nextSurah() { loadSurah(currentSurah < 114 ? currentSurah + 1 : 1); }
     function prevSurah() { loadSurah(currentSurah > 1 ? currentSurah - 1 : 114); }
+
+    window.addEventListener("offline", () => applyAudioSource(currentSurah));
+    window.addEventListener("online", () => applyAudioSource(currentSurah));
 
     initQuran();
   </script>
