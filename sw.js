@@ -1,4 +1,4 @@
-const CACHE_NAME = "dr-ahmed-refaat-quran-v12";
+const CACHE_NAME = "dr-ahmed-refaat-quran-v14";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -16,7 +16,11 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(
+        keys
+          .filter((k) => k !== CACHE_NAME && !k.startsWith("dr-ahmed-refaat-audio-") && !k.startsWith("dr-ahmed-refaat-text-"))
+          .map((k) => caches.delete(k))
+      )
     )
   );
   self.clients.claim();
