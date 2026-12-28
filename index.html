@@ -156,7 +156,8 @@
 
   <script>
     const CUSTOM_AUDIO_BY_SURAH = {
-      44: "./044.m4a"
+      44: "./044.m4a",
+      49: "./049.m4a"
     };
 
     const AUDIO_CACHE_NAME = "dr-ahmed-refaat-audio-v1";
@@ -194,7 +195,8 @@
 
     async function initQuran() {
       const fallbackSurahs = [
-        { number: 44, name: "سُورَةُ الدُّخَانِ" }
+        { number: 44, name: "سُورَةُ الدُّخَانِ" },
+        { number: 49, name: "سُورَةُ الحُجُرَاتِ" }
       ];
       try {
         const data = await fetchJsonWithCache("https://api.alquran.cloud/v1/surah");
