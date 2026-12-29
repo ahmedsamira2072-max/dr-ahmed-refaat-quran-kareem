@@ -145,6 +145,7 @@
       </div>
       <div id="status" class="status">جاري تحميل قائمة السور...</div>
       <audio id="audioPlayer" controls preload="metadata"></audio>
+      <div id="partsBar" class="controls" style="display:none;margin-top:-2px;"></div>
       <div class="controls" style="margin-top:-2px;">
         <button id="offlineBtn" class="btn-soft" onclick="toggleOfflineAudio()">حفظ السورة للأوفلاين</button>
         <a id="downloadAudio" class="btn-soft btn-link" href="./044.m4a" download>تنزيل الملف</a>
@@ -156,6 +157,15 @@
 
   <script>
     const CUSTOM_AUDIO_BY_SURAH = {
+      2: [
+        "./002-1.m4a"
+        // أضف الأجزاء التالية بعد رفعها بنفس الترتيب:
+        // "./002-2.m4a",
+        // "./002-3.m4a",
+        // "./002-4.m4a",
+        // "./002-5.m4a",
+        // "./002-6.m4a"
+      ],
       44: "./044.m4a",
       49: "./049.m4a"
     };
@@ -163,13 +173,50 @@
     const AUDIO_CACHE_NAME = "dr-ahmed-refaat-audio-v1";
     const TEXT_CACHE_NAME = "dr-ahmed-refaat-text-v1";
     let activeBlobUrl = null;
+    let currentPartIndex = 0;
 
-    function getAudioUrl(surahNum) {
-      if (CUSTOM_AUDIO_BY_SURAH[surahNum]) {
-        return encodeURI(CUSTOM_AUDIO_BY_SURAH[surahNum]);
-      }
+    function getAudioParts(surahNum) {
+      const custom = CUSTOM_AUDIO_BY_SURAH[surahNum];
+      if (Array.isArray(custom)) return custom.map(u => encodeURI(u));
+      if (typeof custom === "string") return [encodeURI(custom)];
       const padded = String(surahNum).padStart(3, "0");
-      return `./audio/${padded}.mp3`;
+      return [`./audio/${padded}.mp3`];
+    }
+
+    function getAudioUrl(surahNum, partIndex = currentPartIndex) {
+      const parts = getAudioParts(surahNum);
+      const safeIndex = Math.max(0, Math.min(partIndex, parts.length - 1));
+      return parts[safeIndex];
+    }
+
+    function renderPartsBar(surahNum) {
+      const parts = getAudioParts(surahNum);
+      const bar = document.getElementById("partsBar");
+      if (!bar) return;
+
+      if (parts.length <= 1) {
+        bar.style.display = "none";
+        bar.innerHTML = "";
+        return;
+      }
+
+      bar.style.display = "flex";
+      bar.innerHTML = parts
+        .map((_, idx) => {
+          const activeClass = idx === currentPartIndex ? "btn-primary" : "btn-soft";
+          return `<button class="${activeClass}" onclick="selectPart(${idx})">الجزء ${idx + 1}</button>`;
+        })
+        .join("");
+    }
+
+    async function selectPart(idx, autoPlay = false) {
+      currentPartIndex = idx;
+      renderPartsBar(currentSurah);
+      await applyAudioSource(currentSurah);
+      if (autoPlay) {
+        const player = document.getElementById("audioPlayer");
+        player.play().catch(() => {});
+      }
     }
 
     async function fetchJsonWithCache(url) {
@@ -191,10 +238,11 @@
       return await res.json();
     }
 
-    let currentSurah = Number(localStorage.getItem("drRefaatLastSurah") || 44);
+    let currentSurah = Number(localStorage.getItem("drRefaatLastSurah") || 2);
 
     async function initQuran() {
       const fallbackSurahs = [
+        { number: 2, name: "سُورَةُ البَقَرَةِ" },
         { number: 44, name: "سُورَةُ الدُّخَانِ" },
         { number: 49, name: "سُورَةُ الحُجُرَاتِ" }
       ];
@@ -212,7 +260,7 @@
     }
 
     async function applyAudioSource(surahNum) {
-      const url = getAudioUrl(surahNum);
+      const url = getAudioUrl(surahNum, currentPartIndex);
       const player = document.getElementById("audioPlayer");
       const dl = document.getElementById("downloadAudio");
       const btn = document.getElementById("offlineBtn");
@@ -243,13 +291,13 @@
       player.src = url;
       player.load();
       if (btn) {
-        btn.textContent = isCached ? "محفوظة (حذف الأوفلاين)" : "حفظ السورة للأوفلاين";
+        btn.textContent = isCached ? "محفوظة (حذف الأوفلاين)" : "حفظ الجزء للأوفلاين";
       }
     }
 
     async function toggleOfflineAudio() {
       if (!("caches" in window)) return;
-      const url = getAudioUrl(currentSurah);
+      const url = getAudioUrl(currentSurah, currentPartIndex);
       const cache = await caches.open(AUDIO_CACHE_NAME);
       const status = document.getElementById("status");
       const existing = await cache.match(url);
@@ -261,20 +309,21 @@
         return;
       }
 
-      status.textContent = "جاري حفظ السورة للأوفلاين...";
+      status.textContent = "جاري حفظ الجزء للأوفلاين...";
       try {
         const res = await fetch(url);
         if (!res.ok) throw new Error("fetch failed");
         await cache.put(url, res);
-        status.textContent = "تم حفظ السورة! تقدر تشغلها من غير نت.";
+        status.textContent = "تم حفظ الجزء! تقدر تشغله من غير نت.";
         await applyAudioSource(currentSurah);
       } catch (e) {
-        status.textContent = "تعذر حفظ السورة (تأكد من وجود الملف والإنترنت).";
+        status.textContent = "تعذر حفظ الجزء (تأكد من وجود الملف والإنترنت).";
       }
     }
 
     async function loadSurah(num) {
-      currentSurah = Number(num) || 44;
+      currentSurah = Number(num) || 2;
+      currentPartIndex = 0;
       localStorage.setItem("drRefaatLastSurah", currentSurah);
       const select = document.getElementById("surahSelect");
       if (select) select.value = currentSurah;
@@ -285,11 +334,18 @@
         const data = await fetchJsonWithCache(`https://api.alquran.cloud/v1/surah/${currentSurah}/quran-uthmani`);
         const s = data.data;
         document.getElementById("surahTitle").textContent = s.name;
+
         const player = document.getElementById("audioPlayer");
+        player.onended = () => {
+          const parts = getAudioParts(currentSurah);
+          if (currentPartIndex + 1 < parts.length) {
+            selectPart(currentPartIndex + 1, true);
+          }
+        };
         player.onerror = async () => {
           if ("caches" in window) {
             const cache = await caches.open(AUDIO_CACHE_NAME);
-            const cachedRes = await cache.match(getAudioUrl(currentSurah));
+            const cachedRes = await cache.match(getAudioUrl(currentSurah, currentPartIndex));
             if (cachedRes && !activeBlobUrl) {
               const blob = await cachedRes.blob();
               activeBlobUrl = URL.createObjectURL(blob);
@@ -302,7 +358,10 @@
           const code = player.error ? player.error.code : 0;
           status.textContent = `تعذر تشغيل الصوت (كود ${code}).`;
         };
+
+        renderPartsBar(currentSurah);
         await applyAudioSource(currentSurah);
+
         document.getElementById("ayatBox").innerHTML = s.ayahs
           .map(a => `${a.text} <span class="ayah-num">${a.numberInSurah}</span>`)
           .join(" ");
