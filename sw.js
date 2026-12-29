@@ -1,4 +1,4 @@
-const CACHE_NAME = "dr-ahmed-refaat-quran-v14";
+const CACHE_NAME = "dr-ahmed-refaat-quran-v15";
 const CORE_ASSETS = [
   "./",
   "./index.html",
