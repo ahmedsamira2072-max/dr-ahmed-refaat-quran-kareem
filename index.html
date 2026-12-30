@@ -157,6 +157,7 @@
 
   <script>
     const CUSTOM_AUDIO_BY_SURAH = {
+      1: "./001.m4a",
       2: [
         "./002-1.m4a",
         "./002-2.m4a",
@@ -242,6 +243,7 @@
 
     async function initQuran() {
       const fallbackSurahs = [
+        { number: 1, name: "سُورَةُ الفَاتِحَةِ" },
         { number: 2, name: "سُورَةُ البَقَرَةِ" },
         { number: 44, name: "سُورَةُ الدُّخَانِ" },
         { number: 49, name: "سُورَةُ الحُجُرَاتِ" }
