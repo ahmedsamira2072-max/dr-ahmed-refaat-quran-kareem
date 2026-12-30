@@ -168,7 +168,8 @@
         // "./002-6.m4a"
       ],
       44: "./044.m4a",
-      49: "./049.m4a"
+      49: "./049.m4a",
+      73: "./073.m4a"
     };
 
     const AUDIO_CACHE_NAME = "dr-ahmed-refaat-audio-v1";
@@ -246,7 +247,8 @@
         { number: 1, name: "سُورَةُ الفَاتِحَةِ" },
         { number: 2, name: "سُورَةُ البَقَرَةِ" },
         { number: 44, name: "سُورَةُ الدُّخَانِ" },
-        { number: 49, name: "سُورَةُ الحُجُرَاتِ" }
+        { number: 49, name: "سُورَةُ الحُجُرَاتِ" },
+        { number: 73, name: "سُورَةُ المُزَّمِّلِ" }
       ];
       try {
         const data = await fetchJsonWithCache("https://api.alquran.cloud/v1/surah");
@@ -298,131 +300,4 @@
     }
 
     async function toggleOfflineAudio() {
-      if (!("caches" in window)) return;
-      const url = getAudioUrl(currentSurah, currentPartIndex);
-      const cache = await caches.open(AUDIO_CACHE_NAME);
-      const status = document.getElementById("status");
-      const existing = await cache.match(url);
-
-      if (existing) {
-        await cache.delete(url);
-        status.textContent = "تم حذف النسخة المحفوظة للأوفلاين.";
-        await applyAudioSource(currentSurah);
-        return;
-      }
-
-      status.textContent = "جاري حفظ الجزء للأوفلاين...";
-      try {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error("fetch failed");
-        await cache.put(url, res);
-        status.textContent = "تم حفظ الجزء! تقدر تشغله من غير نت.";
-        await applyAudioSource(currentSurah);
-      } catch (e) {
-        status.textContent = "تعذر حفظ الجزء (تأكد من وجود الملف والإنترنت).";
-      }
-    }
-
-    async function loadSurah(num) {
-      currentSurah = Number(num) || 2;
-      currentPartIndex = 0;
-      localStorage.setItem("drRefaatLastSurah", currentSurah);
-      const select = document.getElementById("surahSelect");
-      if (select) select.value = currentSurah;
-      const status = document.getElementById("status");
-      status.textContent = "جاري تحميل السورة...";
-
-      try {
-        const data = await fetchJsonWithCache(`https://api.alquran.cloud/v1/surah/${currentSurah}/quran-uthmani`);
-        const s = data.data;
-        document.getElementById("surahTitle").textContent = s.name;
-
-        const player = document.getElementById("audioPlayer");
-        player.onended = () => {
-          const parts = getAudioParts(currentSurah);
-          if (currentPartIndex + 1 < parts.length) {
-            selectPart(currentPartIndex + 1, true);
-          }
-        };
-        player.onerror = async () => {
-          if ("caches" in window) {
-            const cache = await caches.open(AUDIO_CACHE_NAME);
-            const cachedRes = await cache.match(getAudioUrl(currentSurah, currentPartIndex));
-            if (cachedRes && !activeBlobUrl) {
-              const blob = await cachedRes.blob();
-              activeBlobUrl = URL.createObjectURL(blob);
-              player.src = activeBlobUrl;
-              player.load();
-              status.textContent = "يعمل من النسخة المحفوظة أوفلاين.";
-              return;
-            }
-          }
-          const code = player.error ? player.error.code : 0;
-          status.textContent = `تعذر تشغيل الصوت (كود ${code}).`;
-        };
-
-        renderPartsBar(currentSurah);
-        await applyAudioSource(currentSurah);
-
-        document.getElementById("ayatBox").innerHTML = s.ayahs
-          .map(a => `${a.text} <span class="ayah-num">${a.numberInSurah}</span>`)
-          .join(" ");
-        status.textContent = `عدد الآيات: ${s.numberOfAyahs}`;
-      } catch (e) {
-        status.textContent = "حدث خطأ أثناء تحميل السورة.";
-      }
-    }
-
-    function nextSurah() { loadSurah(currentSurah < 114 ? currentSurah + 1 : 1); }
-    function prevSurah() { loadSurah(currentSurah > 1 ? currentSurah - 1 : 114); }
-
-    window.addEventListener("offline", () => applyAudioSource(currentSurah));
-    window.addEventListener("online", () => applyAudioSource(currentSurah));
-
-    initQuran();
-  </script>
-  <script>
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
-      });
-    }
-
-    let deferredPrompt = null;
-    window.addEventListener("beforeinstallprompt", (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      const btn = document.getElementById("installBtn");
-      if (btn) btn.style.display = "inline-block";
-    });
-
-    async function installPWA() {
-      if (!deferredPrompt) return;
-      deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-      deferredPrompt = null;
-      const btn = document.getElementById("installBtn");
-      if (btn) btn.style.display = "none";
-    }
-
-    async function shareApp() {
-      const shareData = {
-        title: "مصحف الدكتور أحمد رفعت",
-        text: "تطبيق تلاوة واستماع للقرآن الكريم بصوت الدكتور أحمد رفعت",
-        url: window.location.href
-      };
-
-      if (navigator.share) {
-        try {
-          await navigator.share(shareData);
-        } catch (e) {}
-      } else if (navigator.clipboard) {
-        await navigator.clipboard.writeText(window.location.href);
-        alert("تم نسخ رابط التطبيق!");
-      } else {
-        prompt("انسخ رابط التطبيق:", window.location.href);
-      }
-    }
-  </script>
-</body>
-</html>
+      if (!("caches" in window
