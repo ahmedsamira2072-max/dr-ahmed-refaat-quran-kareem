@@ -169,7 +169,7 @@
       ],
       44: "./044.m4a",
       49: "./049.m4a",
-      73: "./073.m4a"
+      73: "./073.mp3"
     };
 
     const AUDIO_CACHE_NAME = "dr-ahmed-refaat-audio-v1";
@@ -300,4 +300,13 @@
     }
 
     async function toggleOfflineAudio() {
-      if (!("caches" in window
+      if (!("caches" in window)) return;
+      const url = getAudioUrl(currentSurah, currentPartIndex);
+      const cache = await caches.open(AUDIO_CACHE_NAME);
+      const status = document.getElementById("status");
+      const existing = await cache.match(url);
+
+      if (existing) {
+        await cache.delete(url);
+        status.textContent = "تم حذف النسخة المحفوظة للأوفلاين.";
+        await
