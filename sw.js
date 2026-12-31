@@ -1,4 +1,4 @@
-const CACHE_VERSION = "dr-refaat-v2026-12-31-1";
+const CACHE_VERSION = "dr-refaat-v2026-12-31-4";
 const STATIC_CACHE = `static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
 
@@ -16,15 +16,24 @@ self.addEventListener("install", (event) => {
   self.skipWaiting();
 });
 
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((key) => key !== STATIC_CACHE && key !== RUNTIME_CACHE)
-          .map((key) => caches.delete(key))
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key !== STATIC_CACHE && key !== RUNTIME_CACHE)
+            .map((key) => caches.delete(key))
+        )
       )
-    ).then(() => self.clients.claim())
+      .then(() => self.clients.claim())
   );
 });
 
@@ -42,7 +51,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   const isSameOrigin = url.origin === self.location.origin;
 
-  // ملفات الصوت: شبكة أولاً مع دعم نطاقات التشغيل (Range) والرجوع للكاش عند الأوفلاين
+  // ملفات الصوت: شبكة أولاً لدعم Range Requests، والرجوع لكاش الأوفلاين عند انقطاع النت
   if (isSameOrigin && isAudioRequest(request, url)) {
     event.respondWith(
       fetch(request).catch(async () => {
@@ -55,10 +64,10 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // HTML / التنقل: شبكة أولاً عشان التعديلات توصل فوراً
+  // HTML / التنقل: شبكة أولاً بدون تخزين مؤقت قديم
   if (request.mode === "navigate" || (isSameOrigin && url.pathname.endsWith(".html"))) {
     event.respondWith(
-      fetch(request)
+      fetch(new Request(request, { cache: "no-store" }))
         .then((response) => {
           if (response && response.ok) {
             const copy = response.clone();
@@ -74,7 +83,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // باقي ملفات التطبيق الثابتة: Stale-While-Revalidate
+  // باقي الملفات الثابتة (manifest / أيقونات): Stale-While-Revalidate
   if (isSameOrigin) {
     event.respondWith(
       caches.match(request).then((cached) => {
